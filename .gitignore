@@ -1,0 +1,99 @@
+# TypeScript project is temporarily excluded from the repository
+/TypeScript/
+
+# C++ / CMake
+/cpp/build/
+/cpp/build-*/
+/cpp/out/
+/cpp/cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+CMakeUserPresets.json
+*.obj
+*.o
+*.a
+*.lib
+*.exp
+*.ilk
+*.idb
+*.so
+*.dylib
+**/COMTool.dll
+
+# Python
+**/.venv/
+**/venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+/Python/build/
+/Python/dist/
+/Python/output/
+
+# C# / .NET / Visual Studio
+**/.vs/
+/CSharp/**/bin/
+/CSharp/**/obj/
+/CSharp/**/publish/
+/CSharp/**/PublishOutput/
+/CSharp/**/TestResults/
+*.user
+*.suo
+*.rsuser
+*.userosscache
+*.sln.docstates
+*.pubxml.user
+*.pdb
+*.trx
+*.nupkg
+*.snupkg
+
+# General generated executables and local artifacts
+*.exe
+*.log*
+*.tmp
+*.bak
+*.swp
+*.dmp
+*.stackdump
+*.zip
+*.7z
+*.msi
+.env
+.env.*
+!.env.example
+
+# IDE / OS
+.idea/
+**/.vscode/*
+!**/.vscode/extensions.json
+!**/.vscode/launch.json
+!**/.vscode/tasks.json
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Electron / Node.js
+node_modules/
+.pnpm-store/
+.pnpm-debug.log*
+out/
+dist/
+*.tsbuildinfo
+.eslintcache
+.vite/
+coverage/
+
+
+# Keep source and reusable configuration files tracked:
+# CMakeLists.txt, CMakePresets.json, .csproj, .sln / .slnx,
+# requirements.txt, PyInstaller .spec, auto-py-to-exe JSON,
+# shared .pubxml profiles, .ico / .png assets and README files.

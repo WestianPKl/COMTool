@@ -1,0 +1,168 @@
+﻿<Window x:Class="COMAgent.app.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:COMAgent.app"
+        mc:Ignorable="d"
+        Icon="Assets/favicon.ico"
+        Title="MainWindow" Height="450" Width="717">
+    <Grid>
+        <TabControl>
+            <TabItem Header="Serial">
+                <Grid Background="#FFE5E5E5">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <Label Grid.Row="0" Grid.Column="0"
+                       Content="Select COM"
+                       HorizontalContentAlignment="Center"
+                       VerticalContentAlignment="Center"/>
+
+                    <Label Grid.Row="0" Grid.Column="1"
+                       Content="Baud Rate"
+                       HorizontalContentAlignment="Center"
+                       VerticalContentAlignment="Center"/>
+
+                    <Label Grid.Row="0" Grid.Column="2"
+                       Content="Timeout"
+                       HorizontalContentAlignment="Center"
+                       VerticalContentAlignment="Center"/>
+
+                    <ComboBox x:Name="SerialComSelect"
+                       Grid.Row="1" Grid.Column="0"
+                       Margin="5" Height="30"
+                       HorizontalContentAlignment="Left"
+                       VerticalContentAlignment="Center"/>
+
+                    <ComboBox x:Name="SerialBaudRateSelect"
+                       Grid.Row="1" Grid.Column="1"
+                       Margin="5" Height="30"
+                       HorizontalContentAlignment="Left"
+                       VerticalContentAlignment="Center"/>
+
+                    <TextBox x:Name="SerialTimeoutTextBox"
+                       Grid.Row="1" Grid.Column="2"
+                       Margin="5" Height="30"
+                       Text="8"
+                       HorizontalContentAlignment="Left"
+                       VerticalContentAlignment="Center"/>
+
+                    <Button x:Name="SerialRefreshButton"
+                       Grid.Row="1" Grid.Column="3"
+                       Content="Refresh"
+                       Margin="5" Width="90" Height="30"
+                       HorizontalContentAlignment="Center"
+                       VerticalContentAlignment="Center"
+                       Click="SerialRefreshButton_Click"/>
+
+                    <Button x:Name="SerialConnectButton"
+                       Grid.Row="1" Grid.Column="4"
+                       Content="Connect"
+                       Margin="5" Width="90" Height="30"
+                       HorizontalContentAlignment="Center"
+                       VerticalContentAlignment="Center"
+                       Click="SerialConnect_Click"/>
+
+                    <Separator Grid.Row="2" Grid.ColumnSpan="5"
+                        Margin="0,10"/>
+
+                    <TextBox x:Name="SerialSendTextBox"
+                        Grid.Row="3" Grid.Column="0"
+                        Grid.ColumnSpan="4"
+                        Margin="5" Height="30"
+                        HorizontalContentAlignment="Left"
+                        VerticalContentAlignment="Center"
+                        IsEnabled="False"/>
+
+                    <Button x:Name="SerialSendButton"
+                        Grid.Row="3" Grid.Column="4"
+                        Content="Send"
+                        Margin="5" Width="90" Height="30"
+                        HorizontalContentAlignment="Center"
+                        VerticalContentAlignment="Center"
+                        IsEnabled="False"
+                        Click="SerialSendMessage_Click" />
+
+                    <Separator Grid.Row="4" Grid.ColumnSpan="5"
+                        Margin="0,10"/>
+                    
+                    <DockPanel Grid.Row="5" Grid.ColumnSpan="5"
+                        LastChildFill="False">
+
+                        <Button x:Name="SerialSaveLogButton"
+                        DockPanel.Dock="Left"
+                        Content="Save log"
+                        Margin="5" Width="90" Height="30"
+                        HorizontalContentAlignment="Center"
+                        VerticalContentAlignment="Center"
+                        IsEnabled="False"
+                        Click="SerialSaveLog_Click"/>
+
+                        <Button x:Name="SerialClearLogButton"
+                        DockPanel.Dock="Left"
+                        Content="Clear log"
+                        Margin="5" Width="90" Height="30"
+                        HorizontalContentAlignment="Center"
+                        VerticalContentAlignment="Center"
+                        IsEnabled="False"
+                        Click="SerialClearLog_Click"/>
+
+                    <CheckBox x:Name="SerialTxHexCheckBox"
+                        DockPanel.Dock="Right"
+                        Content="TX HEX"
+                        VerticalAlignment="Center"
+                        Margin="10,5"
+                        HorizontalContentAlignment="Center"
+                        VerticalContentAlignment="Center"
+                        IsEnabled="False"/>
+
+                     <CheckBox x:Name="SerialRxHexCheckBox"
+                        DockPanel.Dock="Right"
+                        Content="RX HEX"
+                        VerticalAlignment="Center"
+                        Margin="10,5"
+                        HorizontalContentAlignment="Center"
+                        VerticalContentAlignment="Center"
+                        IsEnabled="False"/>
+                        
+                    </DockPanel>
+
+                    <TextBox x:Name="SerialReceiveLog"
+                         Grid.Row="6"
+                         Grid.ColumnSpan="5"
+                         Margin="5"
+                         IsReadOnly="True"
+                         AcceptsReturn="True"
+                         TextWrapping="Wrap"
+                         VerticalScrollBarVisibility="Auto"
+                         HorizontalContentAlignment="Left"
+                         FontFamily="Consolas"
+                         FontSize="13"
+                         IsEnabled="False"/>
+                </Grid>
+            </TabItem>
+            <TabItem Header="TCP">
+                <Grid Background="#FFE5E5E5">
+                    <Label Content="WORK IN PROGRESS" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" Height="72" Width="200" Foreground="DarkOrange"/>
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+    </Grid>
+</Window>

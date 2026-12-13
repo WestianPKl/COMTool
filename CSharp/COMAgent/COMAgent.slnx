@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="COMAgent.app/COMAgent.app.csproj" />
+  <Project Path="COMAgent.Native/COMAgent.Native.csproj" />
+</Solution>
