@@ -1,6 +1,3 @@
-# TypeScript project is temporarily excluded from the repository
-/TypeScript/
-
 # C++ / CMake
 /cpp/build/
 /cpp/build-*/
@@ -91,7 +88,7 @@ dist/
 .eslintcache
 .vite/
 coverage/
-
+build/
 
 # Keep source and reusable configuration files tracked:
 # CMakeLists.txt, CMakePresets.json, .csproj, .sln / .slnx,

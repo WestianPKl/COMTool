@@ -15,7 +15,7 @@ class SerialPort : public ICommunicator
         unsigned int baud_rate_;
         unsigned int timeout_;
         HANDLE handle_{INVALID_HANDLE_VALUE};
-        std::atomic<DWORD> last_error_{0};;
+        std::atomic<DWORD> last_error_{0};
 
     public:
         explicit SerialPort(std::string port, unsigned int baud_rate, unsigned int timeout) : port_{port}, baud_rate_{baud_rate}, timeout_{timeout} {};
@@ -44,6 +44,7 @@ class SerialPort : public ICommunicator
             timeout_ = other.timeout_;
             port_ = std::move(other.port_);
             handle_ = other.handle_;
+            last_error_ = other.last_error_.load();
             other.handle_ = INVALID_HANDLE_VALUE;
             return *this;
         }
@@ -52,7 +53,8 @@ class SerialPort : public ICommunicator
             : port_{std::move(other.port_)},
             baud_rate_{other.baud_rate_},
             timeout_{other.timeout_},
-            handle_{other.handle_}
+            handle_{other.handle_},
+            last_error_{other.last_error_.load()}
         {
             other.handle_ = INVALID_HANDLE_VALUE;
         }

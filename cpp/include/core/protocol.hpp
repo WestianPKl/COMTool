@@ -24,10 +24,16 @@ class Protocol
         }
 
         bool send(std::span<const uint8_t>data) { 
+            if (!protocol_handler_->is_connected()) {
+                throw std::runtime_error("Cannot send data when not connected");
+            }
             return protocol_handler_->send(data); 
         }
 
         bool receive(std::span<uint8_t>data, size_t& bytes_read) { 
+            if (!protocol_handler_->is_connected()) {
+                throw std::runtime_error("Cannot receive data when not connected");
+            }
             return protocol_handler_->receive(data, bytes_read); 
         }
 
