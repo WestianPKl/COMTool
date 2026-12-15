@@ -1,12 +1,13 @@
 # COMTool / COMAgent
 
-A Windows desktop serial communication utility implemented in three languages. The C++ core provides synchronous and asynchronous serial communication through a native DLL. Python and C# provide independent graphical applications using the same library.
+A Windows desktop serial communication utility implemented in four languages. The C++ core provides synchronous and asynchronous serial communication through a native DLL. Python, C# and TypeScript (Electron) provide independent graphical applications using the same library.
 
 ## Repository structure
 
 ```text
 COM/
 ├── cpp/                         # C++20 core, CLI and native DLL
+│   └── tests/                    # GoogleTest / GoogleMock unit tests
 ├── Python/                      # Python / CustomTkinter GUI
 │   ├── comtool/                  # ctypes wrapper and native DLL
 │   ├── assets/                   # Application icons
@@ -18,6 +19,15 @@ COM/
 │       │   ├── Assets/
 │       │   └── Native/           # Native DLL
 │       └── COMAgent.Native/     # Managed P/Invoke wrapper
+├── TypeScript/                  # Electron + React + TypeScript GUI
+│   ├── src/
+│   │   ├── main/                 # Main process: serial engines, IPC, native bindings (koffi)
+│   │   ├── preload/
+│   │   ├── renderer/             # React UI
+│   │   └── shared/               # Shared types
+│   ├── resources/                # Native DLL and icons
+│   ├── electron-builder.yml
+│   └── package.json
 ├── .gitignore
 └── README.md
 ```
@@ -58,7 +68,7 @@ cpp/build/bin/
 └── COMTool.dll
 ```
 
-`COMTool.exe` is the C++ command-line application. `COMTool.dll` is the native library required by both GUI applications.
+`COMTool.exe` is the C++ command-line application. `COMTool.dll` is the native library required by all GUI applications.
 
 ### Check native dependencies
 
@@ -77,12 +87,14 @@ Run from the repository root after building or updating the C++ library:
 ```powershell
 New-Item -ItemType Directory -Force Python/comtool | Out-Null
 New-Item -ItemType Directory -Force CSharp/COMAgent/COMAgent.app/Native | Out-Null
+New-Item -ItemType Directory -Force TypeScript/resources | Out-Null
 
 Copy-Item cpp/build/bin/COMTool.dll Python/comtool/COMTool.dll -Force
 Copy-Item cpp/build/bin/COMTool.dll CSharp/COMAgent/COMAgent.app/Native/COMTool.dll -Force
+Copy-Item cpp/build/bin/COMTool.dll TypeScript/resources/COMTool.dll -Force
 ```
 
-Use the x64 DLL for both applications. Close any running applications before replacing their DLL copies.
+Use the x64 DLL for all applications. Close any running applications before replacing their DLL copies.
 
 ## 2. Python — COMTool
 
@@ -209,12 +221,80 @@ dotnet publish CSharp/COMAgent/COMAgent.app/COMAgent.app.csproj -c Release -o CS
 
 The `publish` directory should contain `COMAgent.exe` without additional files required for normal application use. The executable contains the .NET runtime, managed assemblies and native library. Some resources are extracted at runtime.
 
-## 4. Release verification
+## 4. TypeScript — COMTool (Electron)
+
+### Prerequisites
+
+- Windows x64
+- Node.js (current LTS) and npm
+- The C++ DLL copied to `TypeScript/resources/COMTool.dll`
+
+The application uses Electron, React, Tailwind CSS and electron-vite. The main process calls the native library through [koffi](https://koffi.dev/) (`src/main/native/native.ts`). The DLL is loaded from `resources/` in development and from the application's `resources` directory when packaged.
+
+### Install and run
+
+Open PowerShell in the `TypeScript` directory:
+
+```powershell
+npm install
+npm run dev
+```
+
+### Lint and type-check
+
+```powershell
+npm run lint
+npm run typecheck
+```
+
+`npm run typecheck` checks both the main/preload (`tsconfig.node.json`) and renderer (`tsconfig.web.json`) projects. Use `npm run format` to apply Prettier.
+
+### Build a portable executable
+
+```powershell
+npm run build:win
+```
+
+This type-checks the project, bundles it with electron-vite and runs electron-builder. `electron-builder.yml` produces a portable x64 build (`dist/COMTool.exe`) and copies `resources/COMTool.dll` next to the application as an extra resource.
+
+The `build:portable` script uses `pnpm`; use it only if pnpm is installed.
+
+## 5. Tests
+
+The C++ core has unit tests based on GoogleTest and GoogleMock (v1.17.0). CMake downloads them with `FetchContent`, so the first configure requires network access. Tests are built together with the project when `BUILD_TESTING` is enabled (the default).
+
+| File | Scope |
+| --- | --- |
+| `test_basic.cpp` | Minimal sanity checks (arithmetic, buffer size and emptiness) |
+| `test_protocol.cpp` | Protocol logic with `FakeCommunicator`: connect/disconnect, last error, handler change, send, receive, behavior without a connection |
+| `test_protocol_mock.cpp` | The same scenarios and a full communication sequence with `MockCommunicator` (gmock expectations) |
+
+The tests use fake and mock communicators, so no serial hardware is required.
+
+Build and run from the repository root (with the UCRT64 tools on `PATH`, see section 1):
+
+```powershell
+cmake -S cpp -B cpp/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build cpp/build
+ctest --test-dir cpp/build --output-on-failure
+```
+
+Run a subset by name, for example:
+
+```powershell
+ctest --test-dir cpp/build -R ProtocolMockTest --output-on-failure
+```
+
+The Python, C# and TypeScript applications have no automated tests yet; for TypeScript use `npm run lint` and `npm run typecheck`.
+
+## 6. Release verification
 
 - [ ] Build the C++ library and verify its dependencies.
-- [ ] Copy the latest native DLL to both application projects.
+- [ ] Run the C++ unit tests (`ctest`).
+- [ ] Copy the latest native DLL to all application projects.
 - [ ] Build the Python single-file executable.
 - [ ] Publish the C# single-file executable.
+- [ ] Build the TypeScript portable executable.
 - [ ] Launch each executable outside the repository.
 - [ ] Check the application icon, COM port refresh and connection settings.
 - [ ] Verify TEXT and HEX loopback, disconnect/reconnect, log saving and application shutdown.
@@ -222,8 +302,8 @@ The `publish` directory should contain `COMAgent.exe` without additional files r
 
 A compatible USB-to-UART device and its Windows driver (e.g. CP2102) are still required for hardware communication.
 
-## 5. Version control
+## 7. Version control
 
-Track source files, CMake files, project files, application assets, dependency declarations and reusable packaging/publish configurations. Generated binaries, virtual environments, caches and local build outputs are excluded by `.gitignore`.
+Track source files, CMake files, project files, application assets, dependency declarations (including `package.json` and its lockfile) and reusable packaging/publish configurations. Generated binaries, virtual environments, `node_modules/`, caches and local build outputs (`out/`, `dist/`) are excluded by `.gitignore`.
 
-After a fresh clone, build the C++ project and copy the native DLL before building either GUI. Distribute the finished executables separately, for example as release assets.
+After a fresh clone, build the C++ project and copy the native DLL before building any GUI. Distribute the finished executables separately, for example as release assets.
