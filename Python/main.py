@@ -4,6 +4,7 @@ import customtkinter as ctk
 import tkinter as tk
 from tkinter import filedialog
 from comtool.serial import AsyncSerial
+from comtool.tcp import AsyncTCP
 import serial.tools.list_ports
 import datetime
 
@@ -41,18 +42,24 @@ class Application:
         apply_theme(root)
 
         self.serial_select_var = tk.StringVar()
-        self.baudrate_select_var = tk.StringVar()
-        self.timeout_select_var = tk.StringVar()
+        self.serial_baudrate_select_var = tk.StringVar()
+        self.serial_timeout_select_var = tk.StringVar()
+
+        self.tcp_ip_var = tk.StringVar()
+        self.tcp_port_var = tk.StringVar()
+        self.tcp_timeout_var = tk.StringVar()
+
         self.send_msg_entry_var = tk.StringVar()
         self.switch_text_hex_var = tk.BooleanVar()
         self.decode_switch_var = tk.BooleanVar()
         self.rx_decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
 
-        self.notebook2 = ctk.CTkTabview(root, fg_color=THEME_BG, width=520, height=440)
+        self.notebook2 = ctk.CTkTabview(root, fg_color=THEME_BG, width=520, height=120)
         self.notebook2.add("Serial")
         self.notebook2.add("TCP")
         self.notebook2.place(x=0, y=0)
 
+        """SERIAL SETTINGS"""
         self.serial_select = ctk.CTkComboBox(
             self.notebook2.tab("Serial"),
             values=[""],
@@ -78,10 +85,10 @@ class Application:
         )
         self.serial_label.place(x=20, y=14)
 
-        self.baudrate_select = ctk.CTkComboBox(
+        self.serial_baudrate_select = ctk.CTkComboBox(
             self.notebook2.tab("Serial"),
             values=["9600", "115200"],
-            variable=self.baudrate_select_var,
+            variable=self.serial_baudrate_select_var,
             fg_color=THEME_FIELD_BG,
             text_color=THEME_FG,
             font=ctk.CTkFont(family=THEME_FONT_FAMILY, size=THEME_FONT_SIZE),
@@ -89,10 +96,10 @@ class Application:
             height=28,
             state="readonly",
         )
-        self.baudrate_select.place(x=130, y=40)
-        self.baudrate_select_var.set("115200")
+        self.serial_baudrate_select.place(x=130, y=40)
+        self.serial_baudrate_select_var.set("115200")
 
-        self.baudrate_label = ctk.CTkLabel(
+        self.serial_baudrate_label = ctk.CTkLabel(
             self.notebook2.tab("Serial"),
             text="Baudrate",
             text_color=THEME_FG,
@@ -100,11 +107,11 @@ class Application:
             width=90,
             height=26,
         )
-        self.baudrate_label.place(x=130, y=14)
+        self.serial_baudrate_label.place(x=130, y=14)
 
-        self.timeout_select = ctk.CTkEntry(
+        self.serial_timeout_select = ctk.CTkEntry(
             self.notebook2.tab("Serial"),
-            textvariable=self.timeout_select_var,
+            textvariable=self.serial_timeout_select_var,
             fg_color=THEME_FIELD_BG,
             text_color=THEME_FG,
             font=ctk.CTkFont(family=THEME_FONT_FAMILY, size=THEME_FONT_SIZE),
@@ -112,10 +119,10 @@ class Application:
             height=28,
             state="normal",
         )
-        self.timeout_select.place(x=240, y=40)
-        self.timeout_select_var.set("8")
+        self.serial_timeout_select.place(x=240, y=40)
+        self.serial_timeout_select_var.set("8")
 
-        self.timeout_label = ctk.CTkLabel(
+        self.serial_timeout_label = ctk.CTkLabel(
             self.notebook2.tab("Serial"),
             text="Timeout",
             text_color=THEME_FG,
@@ -123,9 +130,9 @@ class Application:
             width=90,
             height=26,
         )
-        self.timeout_label.place(x=240, y=14)
+        self.serial_timeout_label.place(x=240, y=14)
 
-        self.refresh_com_btn = ctk.CTkButton(
+        self.serial_refresh_com_btn = ctk.CTkButton(
             self.notebook2.tab("Serial"),
             text="Refresh",
             command=self.refresh_com,
@@ -135,15 +142,15 @@ class Application:
             width=60,
             height=32,
         )
-        self.refresh_com_btn.place(x=350, y=36)
+        self.serial_refresh_com_btn.place(x=350, y=36)
 
-        self.connection_btn = ctk.CTkButton(
+        self.serial_connection_btn = ctk.CTkButton(
             self.notebook2.tab("Serial"),
             text="Disconnect" if self.is_connected else "Connect",
-            command=(
-                self.serial_connection
-                if not self.is_connected
-                else self.serial_disconnection
+            command=lambda: (
+                self.communication_disconnection("Serial")
+                if self.is_connected
+                else self.communication_connection("Serial")
             ),
             fg_color=THEME_ACCENT,
             text_color=THEME_ACCENT_FG,
@@ -151,19 +158,106 @@ class Application:
             width=60,
             height=32,
         )
-        self.connection_btn.place(x=430, y=36)
+        self.serial_connection_btn.place(x=430, y=36)
 
+        """TCP SETTINGS"""
+        self.tcp_ip_entry = ctk.CTkEntry(
+            self.notebook2.tab("TCP"),
+            textvariable=self.tcp_ip_var,
+            fg_color=THEME_FIELD_BG,
+            text_color=THEME_FG,
+            font=ctk.CTkFont(family=THEME_FONT_FAMILY, size=THEME_FONT_SIZE),
+            width=90,
+            height=28,
+            state="normal",
+        )
+        self.tcp_ip_entry.place(x=20, y=40)
+        self.tcp_ip_var.set("127.0.0.1")
+
+        self.tcp_ip_label = ctk.CTkLabel(
+            self.notebook2.tab("TCP"),
+            text="IP address",
+            text_color=THEME_FG,
+            font=ctk.CTkFont(family=THEME_FONT_FAMILY, size=THEME_FONT_SIZE),
+            width=90,
+            height=26,
+        )
+        self.tcp_ip_label.place(x=20, y=14)
+
+        self.tcp_port_entry = ctk.CTkEntry(
+            self.notebook2.tab("TCP"),
+            textvariable=self.tcp_port_var,
+            fg_color=THEME_FIELD_BG,
+            text_color=THEME_FG,
+            font=ctk.CTkFont(family=THEME_FONT_FAMILY, size=THEME_FONT_SIZE),
+            width=90,
+            height=28,
+            state="normal",
+        )
+        self.tcp_port_entry.place(x=130, y=40)
+
+        self.tcp_port_label = ctk.CTkLabel(
+            self.notebook2.tab("TCP"),
+            text="Port",
+            text_color=THEME_FG,
+            font=ctk.CTkFont(family=THEME_FONT_FAMILY, size=THEME_FONT_SIZE),
+            width=90,
+            height=26,
+        )
+        self.tcp_port_label.place(x=130, y=14)
+        self.tcp_port_var.set("5000")
+
+        self.tcp_timeout_entry = ctk.CTkEntry(
+            self.notebook2.tab("TCP"),
+            textvariable=self.tcp_timeout_var,
+            fg_color=THEME_FIELD_BG,
+            text_color=THEME_FG,
+            font=ctk.CTkFont(family=THEME_FONT_FAMILY, size=THEME_FONT_SIZE),
+            width=90,
+            height=28,
+            state="normal",
+        )
+        self.tcp_timeout_entry.place(x=240, y=40)
+        self.tcp_timeout_var.set("1000")
+
+        self.tcp_timeout_label = ctk.CTkLabel(
+            self.notebook2.tab("TCP"),
+            text="Timeout",
+            text_color=THEME_FG,
+            font=ctk.CTkFont(family=THEME_FONT_FAMILY, size=THEME_FONT_SIZE),
+            width=90,
+            height=26,
+        )
+        self.tcp_timeout_label.place(x=240, y=14)
+
+        self.tcp_connection_btn = ctk.CTkButton(
+            self.notebook2.tab("TCP"),
+            text="Disconnect" if self.is_connected else "Connect",
+            command=lambda: (
+                self.communication_disconnection("TCP")
+                if self.is_connected
+                else self.communication_connection("TCP")
+            ),
+            fg_color=THEME_ACCENT,
+            text_color=THEME_ACCENT_FG,
+            font=ctk.CTkFont(family=THEME_FONT_FAMILY, size=THEME_FONT_SIZE),
+            width=60,
+            height=32,
+        )
+        self.tcp_connection_btn.place(x=430, y=36)
+
+        """COMMON SECTION"""
         self.section1_separator = ctk.CTkFrame(
-            self.notebook2.tab("Serial"),
+            self.root,
             corner_radius=0,
             fg_color="gray70",
             width=520,
             height=2,
         )
-        self.section1_separator.place(x=0, y=89)
+        self.section1_separator.place(x=0, y=119)
 
         self.send_msg_entry = ctk.CTkEntry(
-            self.notebook2.tab("Serial"),
+            self.root,
             textvariable=self.send_msg_entry_var,
             fg_color=THEME_FIELD_BG,
             text_color=THEME_FG,
@@ -172,11 +266,11 @@ class Application:
             height=30,
             state="disabled",
         )
-        self.send_msg_entry.place(x=20, y=110)
+        self.send_msg_entry.place(x=20, y=140)
         self.send_msg_entry.bind("<Return>", lambda event: self.send_message())
 
         self.send_btn = ctk.CTkButton(
-            self.notebook2.tab("Serial"),
+            self.root,
             text="Send",
             command=self.send_message,
             fg_color=THEME_ACCENT,
@@ -186,19 +280,19 @@ class Application:
             height=32,
             state="disabled",
         )
-        self.send_btn.place(x=430, y=108)
+        self.send_btn.place(x=430, y=138)
 
         self.section2_separator = ctk.CTkFrame(
-            self.notebook2.tab("Serial"),
+            self.root,
             corner_radius=0,
             fg_color="gray70",
             width=520,
             height=2,
         )
-        self.section2_separator.place(x=0, y=159)
+        self.section2_separator.place(x=0, y=189)
 
         self.save_log_btn = ctk.CTkButton(
-            self.notebook2.tab("Serial"),
+            self.root,
             text="Save log",
             command=self.on_save_log_btn,
             fg_color=THEME_ACCENT,
@@ -208,10 +302,10 @@ class Application:
             height=32,
             state="disabled",
         )
-        self.save_log_btn.place(x=20, y=180)
+        self.save_log_btn.place(x=20, y=210)
 
         self.clear_log_btn = ctk.CTkButton(
-            self.notebook2.tab("Serial"),
+            self.root,
             text="Clear log",
             command=self.clear_log,
             fg_color=THEME_ACCENT,
@@ -221,10 +315,10 @@ class Application:
             height=32,
             state="disabled",
         )
-        self.clear_log_btn.place(x=136, y=180)
+        self.clear_log_btn.place(x=136, y=210)
 
         self.receive_msg = ctk.CTkTextbox(
-            self.notebook2.tab("Serial"),
+            self.root,
             fg_color=THEME_FIELD_BG,
             text_color=THEME_FG,
             font=ctk.CTkFont(family=THEME_FONT_FAMILY, size=THEME_FONT_SIZE),
@@ -232,43 +326,32 @@ class Application:
             height=166,
             state="disabled",
         )
-        self.receive_msg.place(x=20, y=230)
+        self.receive_msg.place(x=20, y=260)
 
         self.receive_scroll = ctk.CTkScrollbar(
-            self.notebook2.tab("Serial"), orientation="vertical", width=20, height=166
+            self.root, orientation="vertical", width=20, height=166
         )
-        self.receive_scroll.place(x=470, y=230)
-
-        self.work_in_progress_label = ctk.CTkLabel(
-            self.notebook2.tab("TCP"),
-            text="WORK IN PROGRESS",
-            wraplength=90,
-            text_color="#b26b2a",
-            font=ctk.CTkFont(family=THEME_FONT_FAMILY, size=THEME_FONT_SIZE),
-            width=90,
-            height=70,
-        )
-        self.work_in_progress_label.place(x=210, y=130)
+        self.receive_scroll.place(x=470, y=260)
 
         self.switch_text_hex = ctk.CTkCheckBox(
-            self.notebook2.tab("Serial"),
+            self.root,
             text="HEX",
             variable=self.switch_text_hex_var,
             command=self.switch_message_type,
             width=90,
             height=28,
         )
-        self.switch_text_hex.place(x=380, y=179)
+        self.switch_text_hex.place(x=380, y=209)
 
         self.decode_switch = ctk.CTkCheckBox(
-            self.notebook2.tab("Serial"),
+            self.root,
             text="Decode",
             variable=self.decode_switch_var,
             command=self.switch_decode,
             width=90,
             height=28,
         )
-        self.decode_switch.place(x=290, y=179)
+        self.decode_switch.place(x=290, y=209)
         self.decode_switch_var.set(1)
 
         self.receive_scroll.configure(command=self.receive_msg.yview)
@@ -287,16 +370,49 @@ class Application:
         self.receive_msg.delete("1.0", "end")
         self.receive_msg.configure(state="disabled")
 
-    def update_connection_state(self):
+    def update_connection_state(self, mode="Serial"):
         connected = self.is_connected
-        self.serial_select.configure(state="disabled" if connected else "readonly")
-        self.baudrate_select.configure(state="disabled" if connected else "readonly")
-        self.timeout_select.configure(state="disabled" if connected else "normal")
-        self.refresh_com_btn.configure(state="disabled" if connected else "normal")
-        self.connection_btn.configure(
-            text="Disconnect" if connected else "Connect",
-            command=self.serial_disconnection if connected else self.serial_connection,
-        )
+        if mode == "TCP":
+            self.tcp_ip_entry.configure(state="disabled" if connected else "normal")
+            self.tcp_port_entry.configure(state="disabled" if connected else "normal")
+            self.tcp_timeout_entry.configure(
+                state="disabled" if connected else "normal"
+            )
+            self.tcp_connection_btn.configure(
+                text="Disconnect" if connected else "Connect", state="normal"
+            )
+            self.serial_select.configure(state="disabled" if connected else "readonly")
+            self.serial_baudrate_select.configure(
+                state="disabled" if connected else "readonly"
+            )
+            self.serial_timeout_select.configure(
+                state="disabled" if connected else "normal"
+            )
+            self.serial_refresh_com_btn.configure(
+                state="disabled" if connected else "normal"
+            )
+            self.serial_connection_btn.configure(
+                state="disabled" if connected else "normal"
+            )
+
+        elif mode == "Serial":
+            self.serial_select.configure(state="disabled" if connected else "readonly")
+            self.serial_baudrate_select.configure(
+                state="disabled" if connected else "readonly"
+            )
+            self.serial_timeout_select.configure(
+                state="disabled" if connected else "normal"
+            )
+            self.serial_refresh_com_btn.configure(
+                state="disabled" if connected else "normal"
+            )
+            self.serial_connection_btn.configure(
+                text="Disconnect" if connected else "Connect", state="normal"
+            )
+            self.tcp_connection_btn.configure(
+                state="disabled" if connected else "normal"
+            )
+
         self.send_msg_entry.configure(state="normal" if connected else "disabled")
         self.send_btn.configure(state="normal" if connected else "disabled")
         self.send_msg_entry.bind(
@@ -332,42 +448,65 @@ class Application:
         elif selected_port not in serial_ports:
             self.serial_select_var.set(serial_ports[0])
 
-    def serial_connection(self):
+    def communication_connection(self, mode="Serial"):
         if not self.is_connected:
-            if not self.serial_select_var.get():
-                self._log_append("No COM port selected.")
-                return
-            if not self.baudrate_select_var.get():
-                self._log_append("No baudrate selected.")
-                return
-            if not self.timeout_select_var.get():
-                self._log_append("No timeout selected.")
-                return
-            self.connection = AsyncSerial(
-                port=self.serial_select_var.get(),
-                baudrate=int(self.baudrate_select_var.get()),
-                timeout=int(self.timeout_select_var.get()),
-            )
+            if mode == "TCP":
+                if not self.tcp_ip_var.get():
+                    self._log_append("No IP address entered.")
+                    return
+                if not self.tcp_port_var.get():
+                    self._log_append("No port selected.")
+                    return
+                if not self.tcp_timeout_var.get():
+                    self._log_append("No timeout selected.")
+                    return
+                self.connection = AsyncTCP(
+                    ip=self.tcp_ip_var.get(),
+                    port=int(self.tcp_port_var.get()),
+                    timeout=int(self.tcp_timeout_var.get()),
+                )
+            elif mode == "Serial":
+                if not self.serial_select_var.get():
+                    self._log_append("No COM port selected.")
+                    return
+                if not self.serial_baudrate_select_var.get():
+                    self._log_append("No baudrate selected.")
+                    return
+                if not self.serial_timeout_select_var.get():
+                    self._log_append("No timeout selected.")
+                    return
+                self.connection = AsyncSerial(
+                    port=self.serial_select_var.get(),
+                    baudrate=int(self.serial_baudrate_select_var.get()),
+                    timeout=int(self.serial_timeout_select_var.get()),
+                )
             if self.connection.connect() != 0:
-                self._log_append("Failed to connect to the serial port.")
+                self._log_append(f"Failed to connect to the {mode} port.")
                 self.connection = None
                 self.is_connected = False
                 return
             self._log_append(
-                "Connected to the serial port {}.".format(self.serial_select_var.get())
+                "Connected to the {} port {}.".format(
+                    mode,
+                    (
+                        self.serial_select_var.get()
+                        if mode == "Serial"
+                        else f"{self.tcp_ip_var.get()}:{self.tcp_port_var.get()}"
+                    ),
+                )
             )
             self.is_connected = True
-            self.update_connection_state()
+            self.update_connection_state(mode)
             self.root.after(20, self.receive_message)
 
-    def serial_disconnection(self):
+    def communication_disconnection(self, mode="Serial"):
         if self.is_connected:
             self.connection.disconnect()
             self.connection.close()
             self.connection = None
             self.is_connected = False
-            self.update_connection_state()
-            self._log_append("Disconnected from the serial port.")
+            self.update_connection_state(mode)
+            self._log_append(f"Disconnected from the {mode} port.")
 
     def send_message(self):
         if self.is_connected:

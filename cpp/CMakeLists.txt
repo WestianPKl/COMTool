@@ -18,6 +18,10 @@ file(GLOB_RECURSE COM_CORE_SOURCES CONFIGURE_DEPENDS
 
 add_library(COMCore STATIC
     ${COM_CORE_SOURCES}
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/protocol/support.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/protocol/microdaq_protocol.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/protocol/response_parser.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/protocol/microdaq_client.cpp"
 )
 
 target_include_directories(COMCore
@@ -47,6 +51,10 @@ target_compile_definitions(COMToolLib
     PRIVATE
         COMTOOL_BUILD
 )
+
+if(WIN32)
+    target_link_libraries(COMCore PUBLIC ws2_32)
+endif()
 
 if(MINGW)
     foreach(target COMTool COMToolLib)
@@ -94,3 +102,9 @@ set_target_properties(COMToolLib PROPERTIES
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
     ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib"
 )
+
+include(CTest)
+
+if(BUILD_TESTING)
+    add_subdirectory(tests)
+endif()

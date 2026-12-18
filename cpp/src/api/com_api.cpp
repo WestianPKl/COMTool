@@ -2,7 +2,10 @@
 #include "api/com_api.h"
 #include "core/i_communicator.hpp"
 #include "core/serial_port.hpp"
+#include "core/tcp_connection.hpp"
 #include "core/async_protocol.hpp"
+#include "protocol/support.hpp"
+
 
 struct ComtoolContext
 {
@@ -31,6 +34,27 @@ COMTOOL_API COMTOOL_HANDLE COMTOOL_CALL comtool_create_serial(
     }
 }
 
+COMTOOL_API COMTOOL_HANDLE COMTOOL_CALL comtool_create_tcp(
+        const char* ip,
+        uint32_t port,
+        uint32_t timeout
+)
+{
+    try
+    {
+        if (!ip || !*ip) return nullptr;
+        if (port == 0) return nullptr;
+        if (timeout == 0) return nullptr;
+
+        auto context = std::make_unique<ComtoolContext>();
+        context->communicator = std::make_unique<TcpConnection>(ip, port, timeout);
+        return context.release();
+    } catch (...)
+    {
+        return nullptr;
+    }
+}
+
 COMTOOL_API COMTOOL_HANDLE COMTOOL_CALL comtool_create_serial_async(
         const char* port,
         uint32_t baud_rate,
@@ -45,6 +69,30 @@ COMTOOL_API COMTOOL_HANDLE COMTOOL_CALL comtool_create_serial_async(
 
         auto context = std::make_unique<ComtoolContext>();
         context->communicator = std::make_unique<SerialPort>(port, baud_rate, timeout);
+        context->async_protocol = std::make_unique<AsyncProtocol>(
+            *context->communicator
+        );
+        return context.release();
+    } catch (...)
+    {
+        return nullptr;
+    }
+}
+
+COMTOOL_API COMTOOL_HANDLE COMTOOL_CALL comtool_create_tcp_async(
+        const char* ip,
+        uint32_t port,
+        uint32_t timeout
+)
+{
+    try
+    {
+        if (!ip || !*ip) return nullptr;
+        if (port == 0) return nullptr;
+        if (timeout == 0) return nullptr;
+
+        auto context = std::make_unique<ComtoolContext>();
+        context->communicator = std::make_unique<TcpConnection>(ip, port, timeout);
         context->async_protocol = std::make_unique<AsyncProtocol>(
             *context->communicator
         );
@@ -238,4 +286,52 @@ COMTOOL_API void COMTOOL_CALL comtool_destroy(
 )
 {
     delete handle;
+}
+
+COMTOOL_API uint8_t COMTOOL_CALL comtool_crc8_atm(
+    const uint8_t* data,
+    size_t length
+)
+{
+    try
+    {
+        if (!data || length == 0) return -1;
+        std::span<const uint8_t> buffer(data, length);
+        return crc8_atm(buffer);
+    } catch (...)
+    {
+        return -1;
+    }
+}
+
+COMTOOL_API uint16_t COMTOOL_CALL comtool_crc16_ccitt(
+    const uint8_t* data,
+    size_t length
+)
+{
+    try
+    {
+        if (!data || length == 0) return -1;
+        std::span<const uint8_t> buffer(data, length);
+        return crc16_ccitt(buffer);
+    } catch (...)
+    {
+        return -1;
+    }
+}
+
+COMTOOL_API uint32_t COMTOOL_CALL comtool_crc32(
+    const uint8_t* data,
+    size_t length
+)
+{
+    try
+    {
+        if (!data || length == 0) return -1;
+        std::span<const uint8_t> buffer(data, length);
+        return crc32(buffer);
+    } catch (...)
+    {
+        return -1;
+    }
 }

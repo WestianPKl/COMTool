@@ -26,8 +26,8 @@ namespace COMAgent.app
     /// 
     public partial class MainWindow : Window
     {
-        private SerialAsyncEngine? _serial;
-        private bool IsConnected => _serial != null;
+        private ICommunicator? _connection;
+        private bool IsConnected => _connection != null;
 
         private readonly DispatcherTimer _rxTimer = new()
         {
@@ -37,24 +37,24 @@ namespace COMAgent.app
 
         private void SerialConnect_Click(object sender, RoutedEventArgs e)
         {
-            if (_serial == null)
+            if (_connection == null)
             {
                 if (SerialComSelect.SelectedItem is not string serialPort)
                 {
-                    SerialReceiveMessageUpdate("Please select a COM port.");
+                    ReceiveMessageUpdate("Please select a COM port.");
                     return;
                 }
 
                 if (SerialBaudRateSelect.SelectedItem is not uint baudRate
                     || baudRate == 0)
                 {
-                    SerialReceiveMessageUpdate("Please select a valid baud rate.");
+                    ReceiveMessageUpdate("Please select a valid baud rate.");
                     return;
                 }
 
                 if (!uint.TryParse(SerialTimeoutTextBox.Text, out uint timeout) || timeout == 0)
                 {
-                    SerialReceiveMessageUpdate("Please enter a valid timeout value.");
+                    ReceiveMessageUpdate("Please enter a valid timeout value.");
                     return;
                 }
 
@@ -65,23 +65,71 @@ namespace COMAgent.app
                 {
                     uint error = serial.GetLastError();
                     serial.Dispose();
-                    SerialReceiveMessageUpdate("Failed to connect to serial port.");
+                    ReceiveMessageUpdate("Failed to connect to serial port.");
                     return;
                 }
 
-                SerialReceiveMessageUpdate($"Connected to serial port {serialPort}.");
-                _serial = serial;
+                ReceiveMessageUpdate($"Connected to serial port {serialPort}.");
+                _connection = serial;
                 _rxTimer.Start();
             }
             else 
             {
                 _rxTimer.Stop();
-                _serial?.Disconnect();
-                _serial?.Dispose();
-                _serial = null;
-                SerialReceiveMessageUpdate("Disconnected from serial port.");
+                _connection?.Disconnect();
+                _connection?.Dispose();
+                _connection = null;
+                ReceiveMessageUpdate("Disconnected from serial port.");
             }
             SerialUpdateStatus();
+        }
+
+        private void TcpConnect_Click(object sender, RoutedEventArgs e)
+        {
+            if (_connection == null)
+            {
+                if (TcpIpAddressTextBox.Text is not string ipAddress)
+                {
+                    ReceiveMessageUpdate("Please enter a valid IP address.");
+                    return;
+                }
+
+                if (!uint.TryParse(TcpPortTextBox.Text, out uint port) || port == 0)
+                {
+                    ReceiveMessageUpdate("Please enter a valid port number.");
+                    return;
+                }
+
+                if (!uint.TryParse(TcpTimeoutTextBox.Text, out uint timeout) || timeout == 0)
+                {
+                    ReceiveMessageUpdate("Please enter a valid timeout value.");
+                    return;
+                }
+
+                var tcp = new TcpAsyncEngine(ipAddress, port, timeout);
+
+
+                if (!tcp.Connect())
+                {
+                    uint error = tcp.GetLastError();
+                    tcp.Dispose();
+                    ReceiveMessageUpdate("Failed to connect to TCP server.");
+                    return;
+                }
+
+                ReceiveMessageUpdate($"Connected to TCP server {ipAddress}:{port}.");
+                _connection = tcp;
+                _rxTimer.Start();
+            }
+            else
+            {
+                _rxTimer.Stop();
+                _connection?.Disconnect();
+                _connection?.Dispose();
+                _connection = null;
+                ReceiveMessageUpdate("Disconnected from TCP server.");
+            }
+            TcpUpdateStatus();
         }
 
         private void SerialRefreshButton_Click(object sender, RoutedEventArgs e)
@@ -89,17 +137,17 @@ namespace COMAgent.app
             SerialRefreshComPorts();
         }
 
-        private void SerialSendMessage_Click(object sender, RoutedEventArgs e)
+        private void SendMessage_Click(object sender, RoutedEventArgs e)
         {
-            string message = SerialSendTextBox.Text;
+            string message = SendTextBox.Text;
             byte[] data;
             if (string.IsNullOrEmpty(message))
             {
-                SerialReceiveMessageUpdate("Please enter a message to send.");
+                ReceiveMessageUpdate("Please enter a message to send.");
                 return;
             }
 
-            if (SerialTxHexCheckBox.IsChecked == true)
+            if (TxHexCheckBox.IsChecked == true)
             {
                 try
                 {
@@ -107,7 +155,7 @@ namespace COMAgent.app
                 }
                 catch (FormatException)
                 {
-                    SerialReceiveMessageUpdate("Message could not be converted to HEX");
+                    ReceiveMessageUpdate("Message could not be converted to HEX");
                     return;
                 }
             }
@@ -116,30 +164,30 @@ namespace COMAgent.app
                 data = Encoding.UTF8.GetBytes(message);
             }
 
-            if (_serial == null)
+            if (_connection == null)
             {
-                SerialReceiveMessageUpdate("Serial port is not connected.");
+                ReceiveMessageUpdate("No connection is established.");
                 return;
             }
 
-            if (_serial?.Send(data) == true)
+            if (_connection.Send(data))
             {
-                SerialSendTextBox.Clear();
+                SendTextBox.Clear();
             }
             else
             {
-                SerialReceiveMessageUpdate("Failed to send message.");
+                ReceiveMessageUpdate("Failed to send message.");
             }
         }
 
-        private void SerialReceiveMessage(object? sender, EventArgs e)
+        private void ReceiveMessage(object? sender, EventArgs e)
         {
-            if (_serial == null) return;
+            if (_connection == null) return;
 
-            if (_serial.Receive(_rxBuffer, out nuint bytesRead))
+            if (_connection.Receive(_rxBuffer, out nuint bytesRead))
             {
                 string message;
-                if (SerialRxHexCheckBox.IsChecked == true)
+                if (RxHexCheckBox.IsChecked == true)
                 {
                     int count = (int)bytesRead;
                     string hex = BitConverter.ToString(_rxBuffer, 0, count).Replace("-", " ");
@@ -152,40 +200,40 @@ namespace COMAgent.app
                     message = Encoding.UTF8.GetString(_rxBuffer, 0, (int)bytesRead);
                 }
 
-                SerialReceiveMessageUpdate(message);
+                ReceiveMessageUpdate(message);
             }
         }
 
-        private void SerialSaveLog_Click(object sender, RoutedEventArgs e)
+        private void SaveLog_Click(object sender, RoutedEventArgs e)
         {
             SaveFileDialog saveFileDialog = new SaveFileDialog
             {
                 Filter = "Text files (*.txt)|*.txt|All files (*.*)|*.*",
-                Title = "Save Serial Log"
+                Title = "Save Log"
             };
             if (saveFileDialog.ShowDialog() == true)
             {
                 try
                 {
-                    File.WriteAllText(saveFileDialog.FileName, SerialReceiveLog.Text);
-                    SerialReceiveMessageUpdate($"Log saved to {saveFileDialog.FileName}");
+                    File.WriteAllText(saveFileDialog.FileName, ReceiveLog.Text);
+                    ReceiveMessageUpdate($"Log saved to {saveFileDialog.FileName}");
                 }
                 catch (Exception ex)
                 {
-                    SerialReceiveMessageUpdate($"Failed to save log: {ex.Message}");
+                    ReceiveMessageUpdate($"Failed to save log: {ex.Message}");
                 }
             }
         }
 
-        private void SerialClearLog_Click(object sender, RoutedEventArgs e)
+        private void ClearLog_Click(object sender, RoutedEventArgs e)
         {
-            SerialReceiveLog.Clear();
+            ReceiveLog.Clear();
         }
 
-        private void SerialReceiveMessageUpdate(string message)
+        private void ReceiveMessageUpdate(string message)
         {
-            SerialReceiveLog.AppendText(message + Environment.NewLine);
-            SerialReceiveLog.ScrollToEnd();
+            ReceiveLog.AppendText(message + Environment.NewLine);
+            ReceiveLog.ScrollToEnd();
         }
 
         private void SerialUpdateStatus()
@@ -200,11 +248,38 @@ namespace COMAgent.app
             SerialBaudRateSelect.IsEnabled = !connected;
             SerialTimeoutTextBox.IsEnabled = !connected;
             SerialRefreshButton.IsEnabled = !connected;
+            TcpIpAddressTextBox.IsEnabled = !connected;
+            TcpPortTextBox.IsEnabled = !connected;
+            TcpTimeoutTextBox.IsEnabled = !connected;
+            TcpConnectButton.IsEnabled = !connected;
 
-            SerialSendTextBox.IsEnabled = connected;
-            SerialSendButton.IsEnabled = connected;
-            SerialTxHexCheckBox.IsEnabled = connected;
-            SerialRxHexCheckBox.IsEnabled = connected;
+            SendTextBox.IsEnabled = connected;
+            SendButton.IsEnabled = connected;
+            TxHexCheckBox.IsEnabled = connected;
+            RxHexCheckBox.IsEnabled = connected;
+        }
+
+        private void TcpUpdateStatus()
+        {
+            bool connected = IsConnected;
+
+            TcpConnectButton.Content = connected
+                ? "Disconnect"
+                : "Connect";
+
+            SerialComSelect.IsEnabled = !connected;
+            SerialBaudRateSelect.IsEnabled = !connected;
+            SerialTimeoutTextBox.IsEnabled = !connected;
+            SerialRefreshButton.IsEnabled = !connected;
+            TcpIpAddressTextBox.IsEnabled = !connected;
+            TcpPortTextBox.IsEnabled = !connected;
+            TcpTimeoutTextBox.IsEnabled = !connected;
+            SerialConnectButton.IsEnabled = !connected;
+
+            SendTextBox.IsEnabled = connected;
+            SendButton.IsEnabled = connected;
+            TxHexCheckBox.IsEnabled = connected;
+            RxHexCheckBox.IsEnabled = connected;
         }
 
         private void SerialRefreshComPorts()
@@ -228,14 +303,14 @@ namespace COMAgent.app
         private void MainWindow_Closed(object? sender, EventArgs e)
         {
             _rxTimer.Stop();
-            _serial?.Dispose();
-            _serial = null;
+            _connection?.Dispose();
+            _connection = null;
         }
 
         public MainWindow()
         {
             InitializeComponent();
-            _rxTimer.Tick += SerialReceiveMessage;
+            _rxTimer.Tick += ReceiveMessage;
 
             SerialRefreshComPorts();
             SerialBaudRateSelect.ItemsSource = new uint[]
@@ -245,6 +320,10 @@ namespace COMAgent.app
 
             SerialBaudRateSelect.SelectedItem = 115200U;
             SerialTimeoutTextBox.Text = "8";
+
+            TcpIpAddressTextBox.Text = "127.0.0.1";
+            TcpPortTextBox.Text = "5000";
+            TcpTimeoutTextBox.Text = "1000";
         }
 
     }

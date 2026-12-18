@@ -1,6 +1,7 @@
 
 #pragma once
 
+#include <winsock2.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -34,9 +35,21 @@ extern "C"
         uint32_t timeout
     );
 
+    COMTOOL_API COMTOOL_HANDLE COMTOOL_CALL comtool_create_tcp(
+        const char* ip,
+        uint32_t port,
+        uint32_t timeout
+    );
+
     COMTOOL_API COMTOOL_HANDLE COMTOOL_CALL comtool_create_serial_async(
         const char* port,
         uint32_t baud_rate,
+        uint32_t timeout
+    );
+
+    COMTOOL_API COMTOOL_HANDLE COMTOOL_CALL comtool_create_tcp_async(
+        const char* ip,
+        uint32_t port,
         uint32_t timeout
     );
 
@@ -84,6 +97,21 @@ extern "C"
 
     COMTOOL_API void COMTOOL_CALL comtool_destroy(
         COMTOOL_HANDLE handle
+    );
+
+    COMTOOL_API uint8_t COMTOOL_CALL comtool_crc8_atm(
+        const uint8_t* data,
+        size_t length
+    );
+
+    COMTOOL_API uint16_t COMTOOL_CALL comtool_crc16_ccitt(
+        const uint8_t* data,
+        size_t length
+    );
+
+    COMTOOL_API uint32_t COMTOOL_CALL comtool_crc32(
+        const uint8_t* data,
+        size_t length
     );
 
 #ifdef __cplusplus

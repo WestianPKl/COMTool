@@ -3,8 +3,9 @@ import { electronAPI } from '@electron-toolkit/preload'
 import type ComAPI from '../shared/ComAPI'
 
 const comAPI: ComAPI = {
-  connect: (port, baudRate, timeout) =>
-    ipcRenderer.invoke('comApi:connect', port, baudRate, timeout),
+  connectSerial: (port, baudRate, timeout) =>
+    ipcRenderer.invoke('comApi:connectSerial', port, baudRate, timeout),
+  connectTcp: (ip, port, timeout) => ipcRenderer.invoke('comApi:connectTcp', ip, port, timeout),
   disconnect: () => ipcRenderer.invoke('comApi:disconnect'),
   isConnected: () => ipcRenderer.invoke('comApi:isConnected'),
   getLastError: () => ipcRenderer.invoke('comApi:getLastError'),

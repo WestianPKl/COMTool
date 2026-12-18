@@ -1,5 +1,6 @@
 export default interface ComAPI {
-  connect(port: string, baudRate: number, timeout: number): Promise<boolean>
+  connectSerial(port: string, baudRate: number, timeout: number): Promise<boolean>
+  connectTcp(ip: string, port: number, timeout: number): Promise<boolean>
   disconnect(): Promise<boolean>
   isConnected(): Promise<boolean>
   getLastError(): Promise<number>

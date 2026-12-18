@@ -1,13 +1,14 @@
 import { dialog, ipcMain, type WebContents } from 'electron'
 import { writeFile } from 'fs/promises'
 import SerialAsyncEngine from '../engines/SerialAsyncEngine'
+import TcpAsyncEngine from '../engines/TcpAsyncEngine'
 import type ICommunicator from '../engines/ICommunicator'
 import { SerialPort } from 'serialport'
 
 const MAX_RECEIVE_LENGTH = 65536
 const MAX_LOG_SIZE = 50 * 1024 * 1024
 
-let serial: ICommunicator | null = null
+let protocol: ICommunicator | null = null
 let receiveTimer: ReturnType<typeof setInterval> | null = null
 
 const RX_INTERVAL = 20
@@ -33,7 +34,7 @@ function startReceiving(sender: WebContents): void {
       return
     }
 
-    if (!serial) {
+    if (!protocol) {
       stopReceiving()
       return
     }
@@ -42,7 +43,7 @@ function startReceiving(sender: WebContents): void {
       for (let i = 0; i < RX_MAX_CHUNKS; i++) {
         bytesRead[0] = 0
 
-        if (!serial.receive(buffer, bytesRead)) break
+        if (!protocol.receive(buffer, bytesRead)) break
         if (bytesRead[0] === 0) break
 
         sender.send('comApi:received', buffer.slice(0, bytesRead[0]))
@@ -57,10 +58,10 @@ function startReceiving(sender: WebContents): void {
 export function disposeCom(): boolean {
   stopReceiving()
 
-  if (!serial) return false
+  if (!protocol) return false
 
-  const engine = serial
-  serial = null
+  const engine = protocol
+  protocol = null
 
   try {
     return engine.disconnect()
@@ -70,26 +71,47 @@ export function disposeCom(): boolean {
 }
 
 export function registerComHandlers(): void {
-  ipcMain.handle('comApi:connect', (event, port: string, baudRate: number, timeout: number) => {
-    if (serial) return false
+  ipcMain.handle(
+    'comApi:connectSerial',
+    (event, port: string, baudRate: number, timeout: number) => {
+      if (protocol) return false
 
-    const engine = new SerialAsyncEngine(port, baudRate, timeout)
+      const engine = new SerialAsyncEngine(port, baudRate, timeout)
+
+      try {
+        if (!engine.connect()) return false
+
+        protocol = engine
+
+        startReceiving(event.sender)
+
+        return true
+      } finally {
+        if (!protocol) engine.dispose()
+      }
+    }
+  )
+
+  ipcMain.handle('comApi:connectTcp', (event, ip: string, port: number, timeout: number) => {
+    if (protocol) return false
+
+    const engine = new TcpAsyncEngine(ip, port, timeout)
 
     try {
       if (!engine.connect()) return false
 
-      serial = engine
+      protocol = engine
 
       startReceiving(event.sender)
 
       return true
     } finally {
-      if (!serial) engine.dispose()
+      if (!protocol) engine.dispose()
     }
   })
 
   ipcMain.handle('comApi:isConnected', () => {
-    return serial?.isConnected() ?? false
+    return protocol?.isConnected() ?? false
   })
 
   ipcMain.handle('comApi:disconnect', () => {
@@ -97,26 +119,26 @@ export function registerComHandlers(): void {
   })
 
   ipcMain.handle('comApi:send', (_event, data: Uint8Array) => {
-    if (!serial) throw new Error('No active connection')
+    if (!protocol) throw new Error('No active connection')
     if (!(data instanceof Uint8Array) || data.length === 0) return false
-    return serial.send(data)
+    return protocol.send(data)
   })
 
   ipcMain.handle('comApi:receive', (_e, maxLength: number) => {
     if (!Number.isInteger(maxLength) || maxLength < 1 || maxLength > MAX_RECEIVE_LENGTH) {
       throw new Error('Invalid maxLength')
     }
-    if (!serial) throw new Error('No active connection')
+    if (!protocol) throw new Error('No active connection')
     const buffer = new Uint8Array(maxLength)
     const bytesRead: [number] = [0]
-    if (!serial.receive(buffer, bytesRead)) return null
+    if (!protocol.receive(buffer, bytesRead)) return null
     return buffer.slice(0, bytesRead[0])
   })
 
   ipcMain.handle('comApi:getLastError', () => {
-    if (!serial) throw new Error('No active connection')
+    if (!protocol) throw new Error('No active connection')
 
-    return serial.getLastError()
+    return protocol.getLastError()
   })
 
   ipcMain.handle('comApi:listPorts', async () => {

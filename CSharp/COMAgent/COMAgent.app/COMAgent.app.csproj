@@ -22,7 +22,6 @@
 	<ItemGroup>
 		<None Remove="Assets\favicon.ico" />
 		<None Remove="Assets\favicon.png" />
-		<None Remove="Native\COMTool.dll" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -32,10 +31,8 @@
 
 	<ItemGroup>
 		<Content Include="Native\COMTool.dll">
-			<TargetPath>COMTool.dll</TargetPath>
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-			<CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-			<ExcludeFromSingleFile>false</ExcludeFromSingleFile>
+		  <TargetPath>COMTool.dll</TargetPath>
+		  <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</Content>
 	</ItemGroup>
 

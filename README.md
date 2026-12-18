@@ -1,6 +1,6 @@
 # COMTool / COMAgent
 
-A Windows desktop serial communication utility implemented in four languages. The C++ core provides synchronous and asynchronous serial communication through a native DLL. Python, C# and TypeScript (Electron) provide independent graphical applications using the same library.
+A Windows desktop communication utility implemented in four languages. The C++ core provides synchronous and asynchronous serial and TCP communication through a native DLL. Python, C# and TypeScript (Electron) provide independent graphical applications using the same library.
 
 ## Repository structure
 
@@ -21,7 +21,7 @@ COM/
 │       └── COMAgent.Native/     # Managed P/Invoke wrapper
 ├── TypeScript/                  # Electron + React + TypeScript GUI
 │   ├── src/
-│   │   ├── main/                 # Main process: serial engines, IPC, native bindings (koffi)
+│   │   ├── main/                 # Main process: serial/TCP engines, IPC, native bindings (koffi)
 │   │   ├── preload/
 │   │   ├── renderer/             # React UI
 │   │   └── shared/               # Shared types
@@ -32,7 +32,7 @@ COM/
 └── README.md
 ```
 
-The applications support serial port selection, configurable baud rate and timeout, TEXT/HEX communication, and saving communication logs. TCP is reserved for future development.
+The applications support serial port selection, configurable baud rate and timeout, and TCP client connections configured by IP address, port and timeout. Both connection types support TEXT/HEX communication and saving communication logs.
 
 ## 1. C++ — Native library
 
@@ -296,11 +296,11 @@ The Python, C# and TypeScript applications have no automated tests yet; for Type
 - [ ] Publish the C# single-file executable.
 - [ ] Build the TypeScript portable executable.
 - [ ] Launch each executable outside the repository.
-- [ ] Check the application icon, COM port refresh and connection settings.
-- [ ] Verify TEXT and HEX loopback, disconnect/reconnect, log saving and application shutdown.
+- [ ] Check the application icon, COM port refresh, serial settings and TCP connection settings.
+- [ ] Verify serial TEXT and HEX loopback, TCP send/receive with a reachable server, disconnect/reconnect, log saving and application shutdown.
 - [ ] Test on a clean Windows x64 machine without Python, .NET SDK or MinGW installed.
 
-A compatible USB-to-UART device and its Windows driver (e.g. CP2102) are still required for hardware communication.
+A compatible USB-to-UART device and its Windows driver (e.g. CP2102) are still required for serial hardware communication.
 
 ## 7. Version control
 
